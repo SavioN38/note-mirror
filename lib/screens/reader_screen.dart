@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Page;
 import 'package:lucide_icons/lucide_icons.dart';
 import '../models/models.dart';
 import '../storage/notebook_repository.dart';
-import '../theme/app_theme.dart'
+import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'scanner_screen.dart';
 
@@ -41,7 +41,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
 
     final pages = _notebook!.pages;
-    final safeIndex = _index.clamp(0, math.max(0, pages.length - 1));
+    final safeIndex = _index.clamp(0, math.max(0, pages.length - 1)).toInt();
     final page = pages.isNotEmpty ? pages[safeIndex] : null;
 
     return Scaffold(
@@ -82,7 +82,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ),
                       child: Column(
                         children: [
-                          _buildHeader(theme, displayFont, bodyFont, page),
+                          _buildHeader(theme, displayFont, bodyFont, page, pages, safeIndex),
                           Expanded(
                             child: page != null
                                 ? _buildPageView(theme, page)
@@ -104,7 +104,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _buildHeader(ThemeData theme, String displayFont, String bodyFont, Page? page) {
+  Widget _buildHeader(ThemeData theme, String displayFont, String bodyFont, Page? page, List<Page> pages, int safeIndex) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
       child: Row(
@@ -310,7 +310,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onPressed: () {
               if (page == null) return;
               _repo.movePage(_notebook!.id, page.id, -1);
-              setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1));
+              setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1).toInt());
             },
             width: 44,
           ),
@@ -321,7 +321,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               isPrimary: false,
               onPressed: () {
                 _repo.deletePage(_notebook!.id, page.id);
-                setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1));
+                setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1).toInt());
               },
             )
           else
@@ -347,7 +347,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onPressed: () {
               if (page == null) return;
               _repo.movePage(_notebook!.id, page.id, 1);
-              setState(() => _index = (safeIndex + 1).clamp(0, pages.length - 1));
+              setState(() => _index = (safeIndex + 1).clamp(0, pages.length - 1).toInt());
             },
             width: 44,
           ),

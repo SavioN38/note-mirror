@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'dart:math' as math;
 
@@ -55,7 +54,7 @@ class PerspectiveScanner {
   ];
 
   // Target corners for output (normalized 0-100)
-  static const List<Point> targetCorners = [
+  static final List<Point> targetCorners = [
     Point(x: 0, y: 0),
     Point(x: outputWidth.toDouble(), y: 0),
     Point(x: outputWidth.toDouble(), y: outputHeight.toDouble()),
@@ -272,8 +271,14 @@ class PerspectiveScanner {
     // In practice, you'd use a canvas or pre-rendered image
     // For now, we'll add a subtle watermark area
     final watermark = img.Image(width: 140, height: 80);
-    img.fill(watermark, color: img.ColorRgb8(90, 64, 48).withAlpha(38));
-    img.drawEllipse(watermark, xCenter: 70, yCenter: 40, radiusX: 70, radiusY: 40, color: img.ColorRgb8(90, 64, 48));
+    img.fill(watermark, color: img.ColorRgba8(90, 64, 48, 38));
+    // Draw a filled circle instead of ellipse (drawEllipse not available in v4)
+    for (int y = -40; y <= 40; y++) {
+      final radiusX = (70 * math.sqrt(1 - (y * y) / (40 * 40))).round();
+      for (int x = -radiusX; x <= radiusX; x++) {
+        watermark.setPixel(70 + x, 40 + y, img.ColorRgb8(90, 64, 48));
+      }
+    }
     img.compositeImage(canvas, watermark, dstX: 500, dstY: 780, blend: img.BlendMode.alpha);
 
     final jpgBytes = img.encodeJpg(canvas, quality: 82);

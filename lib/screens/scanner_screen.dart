@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
@@ -35,8 +34,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   // State
-  XFile? _cameraFile;
-  Uint8List? _cameraBytes;
   bool _cameraError = false;
   String? _cameraErrorMsg;
   bool _showCamera = true;
@@ -75,8 +72,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
       if (file != null) {
         final bytes = await file.readAsBytes();
         setState(() {
-          _cameraFile = file;
-          _cameraBytes = bytes;
           _showCamera = false;
           _shot = _Shot(
             source: bytes,
@@ -104,8 +99,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
       if (file != null) {
         final bytes = await file.readAsBytes();
         setState(() {
-          _cameraFile = file;
-          _cameraBytes = bytes;
           _showCamera = false;
           _shot = _Shot(
             source: bytes,
@@ -130,7 +123,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
     );
     final bytes = await File(outputPath).readAsBytes();
     setState(() {
-      _cameraBytes = bytes;
       _showCamera = false;
       _shot = _Shot(
         source: bytes,
@@ -209,8 +201,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
     setState(() {
       _shot = null;
       _showCamera = true;
-      _cameraBytes = null;
-      _cameraFile = null;
     });
   }
 

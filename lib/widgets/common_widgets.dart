@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 
@@ -302,7 +301,7 @@ class _FlourishPainter extends CustomPainter {
     // Right line
     canvas.drawLine(
       const Offset(centerX + 18, centerY),
-      const Offset(size.width - 8, centerY),
+      Offset(size.width - 8, centerY),
       paint,
     );
 

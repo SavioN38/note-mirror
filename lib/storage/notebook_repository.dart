@@ -139,8 +139,8 @@ class NotebookRepository {
       for (final page in notebook.pages) {
         if (page.imagePath.startsWith('data:')) {
           // Old base64 format - save as file
-          final uri = Uri.parse(page.imagePath);
-          if (uri.path.isNotEmpty && uri.mimeType?.startsWith('image/') == true) {
+          // Check if it's an image data URI by checking the prefix
+          if (page.imagePath.startsWith('data:image/')) {
             // Extract base64 from data URI
             final base64Str = page.imagePath.split(',').last;
             final bytes = base64Decode(base64Str);
@@ -171,11 +171,6 @@ class NotebookRepository {
     } else {
       await prefs.remove(_spotlightKey);
     }
-  }
-
-  void _notify() {
-    // In a real app, this would notify listeners
-    // For now, we'll rely on setState in widgets
   }
 
   String createNotebook(String title, String subject) {

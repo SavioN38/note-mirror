@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:ui' as ui;
 
 class AppColors {
   static const ink = Color(0xFF14110E);
@@ -24,77 +25,51 @@ class AppTheme {
   static const double radiusFieldBox = 14.4; // 0.9rem
 
   static ThemeData get darkTheme {
-    final displayFont = GoogleFonts.cormorantGaramond;
-    final bodyFont = GoogleFonts.sourceSerif4;
+    final displayFontFamily = GoogleFonts.cormorantGaramond().fontFamily;
+    final bodyFontFamily = GoogleFonts.sourceSerif4().fontFamily;
+
+    TextStyle displayStyle({
+      required double fontSize,
+      required FontWeight fontWeight,
+      required Color color,
+      required double height,
+    }) => GoogleFonts.cormorantGaramond(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+    );
+
+    TextStyle bodyStyle({
+      required double fontSize,
+      required FontWeight fontWeight,
+      required Color color,
+      required double height,
+      double? letterSpacing,
+    }) => GoogleFonts.sourceSerif4(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
 
     return ThemeData(
       useMaterial3: false,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.deskDeep,
-      fontFamily: bodyFont.fontFamily,
+      fontFamily: bodyFontFamily,
       textTheme: TextTheme(
-        displayLarge: displayFont.copyWith(
-          fontSize: 36,
-          fontWeight: FontWeight.w600,
-          color: AppColors.cream,
-          height: 1.0,
-        ),
-        displayMedium: displayFont.copyWith(
-          fontSize: 28,
-          fontWeight: FontWeight.w600,
-          color: AppColors.cream,
-          height: 1.0,
-        ),
-        displaySmall: displayFont.copyWith(
-          fontSize: 24,
-          fontWeight: FontWeight.w600,
-          color: AppColors.inkText,
-          height: 1.1,
-        ),
-        headlineMedium: displayFont.copyWith(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: AppColors.cream,
-          height: 1.1,
-        ),
-        titleLarge: bodyFont.copyWith(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: AppColors.cream,
-          height: 1.2,
-        ),
-        bodyLarge: bodyFont.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-          color: AppColors.cream,
-          height: 1.5,
-        ),
-        bodyMedium: bodyFont.copyWith(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: AppColors.cream2,
-          height: 1.5,
-        ),
-        bodySmall: bodyFont.copyWith(
-          fontSize: 12,
-          fontWeight: FontWeight.w400,
-          color: AppColors.inkSoft,
-          height: 1.4,
-        ),
-        labelLarge: bodyFont.copyWith(
-          fontSize: 15.2,
-          fontWeight: FontWeight.w600,
-          color: AppColors.inkText,
-          letterSpacing: 0.15,
-          height: 1.2,
-        ),
-        labelMedium: bodyFont.copyWith(
-          fontSize: 12.8,
-          fontWeight: FontWeight.w600,
-          color: AppColors.cream2,
-          letterSpacing: 0.1,
-          height: 1.2,
-        ),
+        displayLarge: displayStyle(fontSize: 36, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.0),
+        displayMedium: displayStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.0),
+        displaySmall: displayStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.1),
+        headlineMedium: displayStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.1),
+        titleLarge: bodyStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.2),
+        bodyLarge: bodyStyle(fontSize: 16, fontWeight: FontWeight.w400, color: AppColors.cream, height: 1.5),
+        bodyMedium: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.5),
+        bodySmall: bodyStyle(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.inkSoft, height: 1.4),
+        labelLarge: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.2, letterSpacing: 0.15),
+        labelMedium: bodyStyle(fontSize: 12.8, fontWeight: FontWeight.w600, color: AppColors.cream2, height: 1.2, letterSpacing: 0.1),
       ),
       colorScheme: const ColorScheme.dark(
         primary: AppColors.gold,
@@ -123,8 +98,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusPill),
           borderSide: const BorderSide(color: AppColors.goldDim, width: 1.5),
         ),
-        labelStyle: bodyFont.copyWith(color: AppColors.cream2, fontSize: 14),
-        hintStyle: bodyFont.copyWith(color: AppColors.cream2.withOpacity(0.6), fontSize: 14),
+        labelStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.0),
+        hintStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2.withOpacity(0.6), height: 1.0),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -134,7 +109,7 @@ class AppTheme {
           backgroundColor: AppColors.cream,
           foregroundColor: AppColors.inkText,
           elevation: 0,
-          textStyle: bodyFont.copyWith(fontSize: 15.2, fontWeight: FontWeight.w600, letterSpacing: 0.15),
+          textStyle: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.2, letterSpacing: 0.15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -145,7 +120,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.line, width: 1),
           foregroundColor: AppColors.cream2,
           backgroundColor: Colors.transparent,
-          textStyle: bodyFont.copyWith(fontSize: 15.2, fontWeight: FontWeight.w600, letterSpacing: 0.15),
+          textStyle: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.cream2, height: 1.2, letterSpacing: 0.15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -170,8 +145,8 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.ink2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-        titleTextStyle: displayFont.copyWith(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.cream),
-        contentTextStyle: bodyFont.copyWith(fontSize: 14, color: AppColors.cream2),
+        titleTextStyle: displayStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.1),
+        contentTextStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.5),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.ink2,
@@ -186,7 +161,7 @@ class AppTheme {
 
 class PaperCardPainter extends CustomPainter {
   final int variant;
-  final Image? paperTexture;
+  final ui.Image? paperTexture;
 
   PaperCardPainter({required this.variant, this.paperTexture});
 
