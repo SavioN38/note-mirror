@@ -1,9 +1,10 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../models/models.dart';
 import '../storage/notebook_repository.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_theme.dart'
 import '../widgets/common_widgets.dart';
 import 'scanner_screen.dart';
 
@@ -461,5 +462,3 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 }
-
-import 'dart:math' as math;

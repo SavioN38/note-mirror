@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../theme/app_theme.dart';
+import '../models/models.dart';
 
 class PillButton extends StatelessWidget {
   final String label;
@@ -330,5 +331,3 @@ class _FlourishPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-import '../models/models.dart';
