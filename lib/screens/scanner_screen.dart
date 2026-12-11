@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import '../engine/perspective_scanner.dart';
 import '../models/models.dart';
@@ -41,7 +41,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   // Shot state
   _Shot? _shot;
   Enhance _enhance = Enhance.defaults;
-  List<String> _batch = [];
+  final List<String> _batch = [];
   bool _busy = false;
   int? _dragIndex;
 

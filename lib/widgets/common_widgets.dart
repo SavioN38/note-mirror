@@ -38,10 +38,10 @@ class PillButton extends StatelessWidget {
           ? ElevatedButton(
               onPressed: disabled ? null : onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: disabled ? AppColors.cream.withOpacity(0.4) : AppColors.cream,
-                foregroundColor: disabled ? AppColors.inkText.withOpacity(0.4) : AppColors.inkText,
-                disabledBackgroundColor: AppColors.cream.withOpacity(0.4),
-                disabledForegroundColor: AppColors.inkText.withOpacity(0.4),
+                backgroundColor: disabled ? AppColors.cream.withValues(alpha: 0.4) : AppColors.cream,
+                foregroundColor: disabled ? AppColors.inkText.withValues(alpha: 0.4) : AppColors.inkText,
+                disabledBackgroundColor: AppColors.cream.withValues(alpha: 0.4),
+                disabledForegroundColor: AppColors.inkText.withValues(alpha: 0.4),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusPill),
@@ -54,10 +54,10 @@ class PillButton extends StatelessWidget {
           : OutlinedButton(
               onPressed: disabled ? null : onPressed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: disabled ? AppColors.cream2.withOpacity(0.4) : AppColors.cream2,
-                disabledForegroundColor: AppColors.cream2.withOpacity(0.4),
+                foregroundColor: disabled ? AppColors.cream2.withValues(alpha: 0.4) : AppColors.cream2,
+                disabledForegroundColor: AppColors.cream2.withValues(alpha: 0.4),
                 side: BorderSide(
-                  color: disabled ? AppColors.line.withOpacity(0.4) : AppColors.line,
+                  color: disabled ? AppColors.line.withValues(alpha: 0.4) : AppColors.line,
                   width: 1,
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -185,7 +185,7 @@ class PaperCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.18),
+                color: Colors.black.withValues(alpha: 0.18),
                 offset: const Offset(0, 8),
                 blurRadius: 18,
               ),

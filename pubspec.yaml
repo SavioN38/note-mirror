@@ -12,7 +12,7 @@ dependencies:
   path_provider: ^2.1.2
   image_picker: ^1.0.7
   image: ^4.1.7
-  lucide_icons: ^0.257.0
+  lucide_icons_flutter: ^2.0.0
   google_fonts: ^6.1.0
   shared_preferences: ^2.2.2
   uuid: ^4.3.3

@@ -25,7 +25,6 @@ class AppTheme {
   static const double radiusFieldBox = 14.4; // 0.9rem
 
   static ThemeData get darkTheme {
-    final displayFontFamily = GoogleFonts.cormorantGaramond().fontFamily;
     final bodyFontFamily = GoogleFonts.sourceSerif4().fontFamily;
 
     TextStyle displayStyle({
@@ -75,7 +74,7 @@ class AppTheme {
         primary: AppColors.gold,
         secondary: AppColors.cream,
         surface: AppColors.ink,
-        surfaceVariant: AppColors.ink2,
+        surfaceContainerHighest: AppColors.ink2,
         outline: AppColors.line,
         onPrimary: AppColors.inkText,
         onSecondary: AppColors.inkText,
@@ -99,7 +98,7 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.goldDim, width: 1.5),
         ),
         labelStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.0),
-        hintStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2.withOpacity(0.6), height: 1.0),
+        hintStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2.withValues(alpha: 0.6), height: 1.0),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -139,7 +138,7 @@ class AppTheme {
         color: AppColors.paper,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusCard)),
-        shadowColor: Colors.black.withOpacity(0.18),
+        shadowColor: Colors.black.withValues(alpha: 0.18),
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
@@ -153,7 +152,7 @@ class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        modalBackgroundColor: Colors.black.withOpacity(0.55),
+        modalBackgroundColor: Colors.black.withValues(alpha: 0.55),
       ),
     );
   }
@@ -202,7 +201,7 @@ class PaperCardPainter extends CustomPainter {
     final innerPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0xFF5A3C1E).withOpacity(0.16);
+      ..color = const Color(0xFF5A3C1E).withValues(alpha: 0.16);
     canvas.drawRRect(rrect.deflate(0.5), innerPaint);
 
     // Shadow is handled by Container boxShadow
