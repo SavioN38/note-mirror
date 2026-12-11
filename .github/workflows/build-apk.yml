@@ -30,7 +30,7 @@ jobs:
       - name: Ensure Android project exists
         run: |
           if [ ! -f android/gradlew ]; then
-            flutter create --platforms=android .
+            flutter create --project-name note_mirror --org com.savion --platforms=android .
           fi
 
       - name: Get dependencies
