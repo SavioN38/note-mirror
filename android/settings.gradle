@@ -3,12 +3,14 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        maven { url = uri("C:/Users/PC/Desktop/notes-app/local-maven") }
     }
     plugins {
-        id 'dev.flutter.flutter-plugin-loader' version '1.0.0'
+        id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+        // flutter-gradle-plugin will be resolved from local maven
     }
 }
 
-rootProject.name = 'note_mirror'
+rootProject.name = "note_mirror"
 
-include ':app'
+include ":app"

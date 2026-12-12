@@ -1,4 +1,4 @@
-package com.notemirror.app
+package com.savion.note_mirror
 
 import io.flutter.embedding.android.FlutterActivity
 
