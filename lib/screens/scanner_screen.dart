@@ -84,7 +84,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     } catch (e) {
       setState(() {
         _cameraError = true;
-        _cameraErrorMsg = 'Camera error: {e.toString()}';
+        _cameraErrorMsg = 'Camera error: ${e.toString()}';
       });
     }
   }
@@ -137,14 +137,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
     if (msg.contains('zero') || msg.contains('empty')) {
       return 'Empty image file';
     }
-    return 'Error: {e.toString()}';
+    return 'Error: ${e.toString()}';
   }
 
   Future<void> _useSample() async {
     try {
       final pagesDir = await _getPagesDirectory();
       final outputPath =
-          '{pagesDir.path}/sample_{DateTime.now().millisecondsSinceEpoch}.jpg';
+          '${pagesDir.path}/sample_${DateTime.now().millisecondsSinceEpoch}.jpg';
       await PerspectiveScanner.generateSamplePage(
         title: _notebook?.title ?? 'Notebook',
         outputPath: outputPath,
@@ -170,8 +170,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Future<Directory> _getPagesDirectory() async {
     final appDir = await getApplicationDocumentsDirectory();
-    final dir = Directory('{appDir.path}/pages');
+    final dir = Directory('${appDir.path}/pages');
     if (!await dir.exists()) await dir.create(recursive: true);
+    final tempDir = Directory('${dir.path}/temp');
+    if (!await tempDir.exists()) await tempDir.create(recursive: true);
     return dir;
   }
 
@@ -199,33 +201,40 @@ class _ScannerScreenState extends State<ScannerScreen> {
     try {
       final pagesDir = await _getPagesDirectory();
       final outputPath =
-          '{pagesDir.path}/page_{DateTime.now().millisecondsSinceEpoch}.jpg';
+          '${pagesDir.path}/page_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
+      final tempDir = Directory('${pagesDir.path}/temp');
+      if (!await tempDir.exists()) await tempDir.create(recursive: true);
       final tempPath =
-          '{pagesDir.path}/temp_{DateTime.now().millisecondsSinceEpoch}.jpg';
+          '${tempDir.path}/capture_${DateTime.now().millisecondsSinceEpoch}.jpg';
       await File(tempPath).writeAsBytes(_shot!.source);
 
-      final resultPath = await PerspectiveScanner.warpAndEnhance(
-        inputPath: tempPath,
-        corners: _shot!.corners,
-        enhance: _enhance,
-        outputPath: outputPath,
-      );
+      try {
+        final resultPath = await PerspectiveScanner.warpAndEnhance(
+          inputPath: tempPath,
+          corners: _shot!.corners,
+          enhance: _enhance,
+          outputPath: outputPath,
+        );
 
-      await File(tempPath).delete();
-
-      setState(() {
-        _batch.add(resultPath);
-        _shot = null;
-        _currentSourcePath = null;
-        _busy = false;
-      });
+        if (!mounted) return;
+        setState(() {
+          _batch.add(resultPath);
+          _shot = null;
+          _currentSourcePath = null;
+        });
+      } finally {
+        final tempFile = File(tempPath);
+        if (await tempFile.exists()) await tempFile.delete();
+      }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _cameraError = true;
-        _cameraErrorMsg = 'Processing failed: {e.toString()}';
-        _busy = false;
+        _cameraErrorMsg = 'Processing failed: ${e.toString()}';
       });
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -701,7 +710,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ],
           if (_batch.isNotEmpty)
             PillButton(
-              label: 'Save {_batch.length} to book',
+              label: 'Save ${_batch.length} to book',
               isPrimary: true,
               onPressed: _saveBatch,
             ),

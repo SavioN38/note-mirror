@@ -2,6 +2,13 @@ import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
 
+int? _intValue(dynamic value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value);
+  return null;
+}
+
 class Page {
   final String id;
   final String imagePath;
@@ -20,11 +27,29 @@ class Page {
         'createdAt': createdAt,
       };
 
-  factory Page.fromJson(Map<String, dynamic> json) => Page(
-        id: json['id'] as String,
-        imagePath: json['imagePath'] as String,
-        createdAt: json['createdAt'] as int,
-      );
+  factory Page.fromJson(Map<String, dynamic> json) {
+    final page = Page.tryFromJson(json);
+    if (page == null) {
+      throw const FormatException('Invalid page record');
+    }
+    return page;
+  }
+
+  static Page? tryFromJson(dynamic value) {
+    if (value is! Map) return null;
+    final json = Map<String, dynamic>.from(value);
+    final id = json['id'];
+    final imagePath = json['imagePath'];
+    final createdAt = _intValue(json['createdAt']);
+    if (id is! String ||
+        id.isEmpty ||
+        imagePath is! String ||
+        imagePath.isEmpty ||
+        createdAt == null) {
+      return null;
+    }
+    return Page(id: id, imagePath: imagePath, createdAt: createdAt);
+  }
 
   Page copyWith({String? id, String? imagePath, int? createdAt}) => Page(
         id: id ?? this.id,
@@ -66,15 +91,49 @@ class Notebook {
         'pages': pages.map((p) => p.toJson()).toList(),
       };
 
-  factory Notebook.fromJson(Map<String, dynamic> json) => Notebook(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        subject: json['subject'] as String,
-        createdAt: json['createdAt'] as int,
-        updatedAt: json['updatedAt'] as int,
-        openedAt: json['openedAt'] as int,
-        pages: (json['pages'] as List).map((p) => Page.fromJson(p)).toList(),
-      );
+  factory Notebook.fromJson(Map<String, dynamic> json) {
+    final notebook = Notebook.tryFromJson(json);
+    if (notebook == null) {
+      throw const FormatException('Invalid notebook record');
+    }
+    return notebook;
+  }
+
+  static Notebook? tryFromJson(dynamic value) {
+    if (value is! Map) return null;
+    final json = Map<String, dynamic>.from(value);
+    final id = json['id'];
+    final title = json['title'];
+    final subject = json['subject'];
+    final createdAt = _intValue(json['createdAt']);
+    final updatedAt = _intValue(json['updatedAt']);
+    final openedAt = _intValue(json['openedAt']);
+    final rawPages = json['pages'];
+    if (id is! String ||
+        id.isEmpty ||
+        title is! String ||
+        subject is! String ||
+        createdAt == null ||
+        updatedAt == null ||
+        openedAt == null ||
+        rawPages is! List) {
+      return null;
+    }
+
+    final pages = rawPages
+        .map(Page.tryFromJson)
+        .whereType<Page>()
+        .toList(growable: false);
+    return Notebook(
+      id: id,
+      title: title,
+      subject: subject,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      openedAt: openedAt,
+      pages: pages,
+    );
+  }
 
   Notebook copyWith({
     String? id,

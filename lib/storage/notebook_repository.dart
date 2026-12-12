@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/models.dart';
 
 class NotebookRepository {
@@ -11,6 +13,8 @@ class NotebookRepository {
   List<Notebook> _notebooks = [];
   String? _spotlightSubject;
   bool _initialized = false;
+  Future<void>? _initialization;
+  Future<void> _writeQueue = Future<void>.value();
 
   List<Notebook> get notebooks => List.unmodifiable(_notebooks);
   String? get spotlightSubject => _spotlightSubject;
@@ -24,140 +28,182 @@ class NotebookRepository {
       'id': 'seed-oak',
       'title': 'The Shadow of the Oak',
       'subject': 'Literature',
-      'createdAt': 1325548800000, // 1924-10-24
-      'updatedAt': 1325548800000,
-      'openedAt': 1325548800000,
+      'createdAt': -1426032000000, // 1924-10-24
+      'updatedAt': -1426032000000,
+      'openedAt': -1426032000000,
       'pages': [],
     },
     {
       'id': 'seed-ink',
       'title': 'A Study in Ink & Shadows',
       'subject': 'Art',
-      'createdAt': 1325289600000, // 1924-10-21
-      'updatedAt': 1325289600000,
-      'openedAt': 1325289600000,
+      'createdAt': -1426291200000, // 1924-10-21
+      'updatedAt': -1426291200000,
+      'openedAt': -1426291200000,
       'pages': [],
     },
     {
       'id': 'seed-night',
       'title': 'Nightfall Journal',
       'subject': 'Journal',
-      'createdAt': 1324684800000, // 1924-10-15
-      'updatedAt': 1324684800000,
-      'openedAt': 1324684800000,
+      'createdAt': -1426809600000, // 1924-10-15
+      'updatedAt': -1426809600000,
+      'openedAt': -1426809600000,
       'pages': [],
     },
     {
       'id': 'seed-frag',
       'title': 'Fragments of Memory',
       'subject': 'Literature',
-      'createdAt': 1324080000000, // 1924-10-08
-      'updatedAt': 1324080000000,
-      'openedAt': 1324080000000,
+      'createdAt': -1427414400000, // 1924-10-08
+      'updatedAt': -1427414400000,
+      'openedAt': -1427414400000,
       'pages': [],
     },
     {
       'id': 'seed-draft',
       'title': 'Draft of Chapter III',
       'subject': 'Literature',
-      'createdAt': 1325548800000, // 1924-10-24
-      'updatedAt': 1325548800000,
-      'openedAt': 1325462400000, // 1924-10-23
+      'createdAt': -1426032000000, // 1924-10-24
+      'updatedAt': -1426032000000,
+      'openedAt': -1426118400000, // 1924-10-23
       'pages': [],
     },
     {
       'id': 'seed-phil',
       'title': 'Philosophical Fragments',
       'subject': 'Philosophy',
-      'createdAt': 1324944000000, // 1924-10-18
-      'updatedAt': 1324944000000,
-      'openedAt': 1324944000000,
+      'createdAt': -1426550400000, // 1924-10-18
+      'updatedAt': -1426550400000,
+      'openedAt': -1426550400000,
       'pages': [],
     },
     {
       'id': 'seed-autumn',
       'title': 'Autumn Reflections',
       'subject': 'Journal',
-      'createdAt': 1324684800000, // 1924-10-15
-      'updatedAt': 1324684800000,
-      'openedAt': 1324598400000, // 1924-10-14
+      'createdAt': -1426809600000, // 1924-10-15
+      'updatedAt': -1426809600000,
+      'openedAt': -1426896000000, // 1924-10-14
       'pages': [],
     },
     {
       'id': 'seed-dream',
       'title': 'Dream Log',
       'subject': 'Journal',
-      'createdAt': 1324339200000, // 1924-10-12
-      'updatedAt': 1324339200000,
-      'openedAt': 1324339200000,
+      'createdAt': -1427068800000, // 1924-10-12
+      'updatedAt': -1427068800000,
+      'openedAt': -1427068800000,
       'pages': [],
     },
     {
       'id': 'seed-inkwell',
       'title': 'The Inkwell Notes',
       'subject': 'Notes',
-      'createdAt': 1324080000000, // 1924-10-08
-      'updatedAt': 1324080000000,
-      'openedAt': 1323993600000, // 1924-10-07
+      'createdAt': -1427414400000, // 1924-10-08
+      'updatedAt': -1427414400000,
+      'openedAt': -1427500800000, // 1924-10-07
       'pages': [],
     },
   ];
 
-  Future<void> initialize() async {
-    if (_initialized) return;
+  Future<void> initialize() => _initialization ??= _initialize();
 
+  Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = prefs.getString(_storageKey);
     _spotlightSubject = prefs.getString(_spotlightKey);
 
+    var shouldSave = false;
     if (jsonString != null && jsonString.isNotEmpty) {
       try {
-        final List<dynamic> decoded = jsonDecode(jsonString);
-        _notebooks = decoded
-            .map((e) => Notebook.fromJson(e as Map<String, dynamic>))
-            .toList();
+        final decoded = jsonDecode(jsonString);
+        if (decoded is List) {
+          _notebooks =
+              decoded.map(Notebook.tryFromJson).whereType<Notebook>().toList();
+          shouldSave = _notebooks.length != decoded.length;
+        }
       } catch (_) {
-        _notebooks = _seedData.map((e) => Notebook.fromJson(e)).toList();
-        await _save();
+        _notebooks = [];
       }
-    } else {
-      _notebooks = _seedData.map((e) => Notebook.fromJson(e)).toList();
-      await _save();
     }
 
-    // Migrate old base64 images to files
-    await _migrateImages();
+    if (_notebooks.isEmpty) {
+      _notebooks = _seedData.map(Notebook.fromJson).toList();
+      shouldSave = true;
+    }
 
+    final migrated = await _migrateImages();
+    if (shouldSave || migrated) await _saveNow();
     _initialized = true;
   }
 
-  Future<void> _migrateImages() async {
+  Future<bool> _migrateImages() async {
     final pagesDir = await _getPagesDirectory();
-    if (!await pagesDir.exists()) {
-      await pagesDir.create(recursive: true);
-    }
+    if (!await pagesDir.exists()) await pagesDir.create(recursive: true);
 
-    for (final notebook in _notebooks) {
+    var changed = false;
+    for (var notebookIndex = 0;
+        notebookIndex < _notebooks.length;
+        notebookIndex++) {
+      final notebook = _notebooks[notebookIndex];
+      final pages = <Page>[];
+      var notebookChanged = false;
       for (final page in notebook.pages) {
-        if (page.imagePath.startsWith('data:')) {
-          // Old base64 format - save as file
-          // Check if it's an image data URI by checking the prefix
-          if (page.imagePath.startsWith('data:image/')) {
-            // Extract base64 from data URI
-            final base64Str = page.imagePath.split(',').last;
-            final bytes = base64Decode(base64Str);
-            final file = File('${pagesDir.path}/${page.id}.jpg');
-            await file.writeAsBytes(bytes);
-            // Update path
-            final index = notebook.pages.indexOf(page);
-            if (index >= 0) {
-              notebook.pages[index] = page.copyWith(imagePath: file.path);
+        var migratedPage = page;
+        if (page.imagePath.startsWith('data:image/')) {
+          final comma = page.imagePath.indexOf(',');
+          final header = comma >= 0 ? page.imagePath.substring(0, comma) : '';
+          final payload = comma >= 0 ? page.imagePath.substring(comma + 1) : '';
+          if (header.contains(';base64') && payload.isNotEmpty) {
+            try {
+              final file = File('${pagesDir.path}/${page.id}.jpg');
+              await file.writeAsBytes(base64Decode(payload), flush: true);
+              migratedPage = page.copyWith(imagePath: file.path);
+              changed = true;
+              notebookChanged = true;
+            } on FormatException {
+              // Keep an unparseable legacy URI rather than deleting user data.
+            } on IOException {
+              // Keep the URI if the file-backed migration cannot be written.
             }
           }
         }
+
+        if (_isManagedPagePath(migratedPage.imagePath, pagesDir.path) &&
+            !await File(migratedPage.imagePath).exists()) {
+          changed = true;
+          notebookChanged = true;
+          continue;
+        }
+        pages.add(migratedPage);
+      }
+      if (notebookChanged) {
+        _notebooks[notebookIndex] = notebook.copyWith(pages: pages);
       }
     }
-    await _save();
+
+    final referenced = _notebooks
+        .expand((notebook) => notebook.pages)
+        .map((page) => File(page.imagePath).absolute.path)
+        .toSet();
+    try {
+      await for (final entity in pagesDir.list()) {
+        if (entity is File && !referenced.contains(entity.absolute.path)) {
+          await entity.delete();
+          changed = true;
+        }
+      }
+    } on IOException {
+      // Cleanup is best effort and must not prevent loading notebooks.
+    }
+    return changed;
+  }
+
+  bool _isManagedPagePath(String path, String pagesPath) {
+    final absolute = File(path).absolute.path;
+    final directory = Directory(pagesPath).absolute.path;
+    return absolute.startsWith('$directory${Platform.pathSeparator}');
   }
 
   Future<Directory> _getPagesDirectory() async {
@@ -165,15 +211,23 @@ class NotebookRepository {
     return Directory('${appDir.path}/pages');
   }
 
-  Future<void> _save() async {
+  Future<void> _saveNow() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-        _storageKey, jsonEncode(_notebooks.map((n) => n.toJson()).toList()));
+      _storageKey,
+      jsonEncode(_notebooks.map((n) => n.toJson()).toList()),
+    );
     if (_spotlightSubject != null) {
       await prefs.setString(_spotlightKey, _spotlightSubject!);
     } else {
       await prefs.remove(_spotlightKey);
     }
+  }
+
+  Future<void> _queueSave() {
+    final operation = _writeQueue.then((_) => _saveNow());
+    _writeQueue = operation.catchError((_) {});
+    return _writeQueue;
   }
 
   String createNotebook(String title, String subject) {
@@ -188,13 +242,13 @@ class NotebookRepository {
     );
     _notebooks.insert(0, notebook);
     _spotlightSubject = name;
-    _save();
+    _queueSave();
     return notebook.id;
   }
 
   void clearSpotlight() {
     _spotlightSubject = null;
-    _save();
+    _queueSave();
   }
 
   void touch(String notebookId) {
@@ -202,7 +256,7 @@ class NotebookRepository {
     if (index >= 0) {
       _notebooks[index] = _notebooks[index]
           .copyWith(openedAt: DateTime.now().millisecondsSinceEpoch);
-      _save();
+      _queueSave();
     }
   }
 
@@ -213,34 +267,30 @@ class NotebookRepository {
       final newPages = imagePaths
           .asMap()
           .entries
-          .map((e) => Page(
-                imagePath: e.value,
-                createdAt: now + e.key,
-              ))
+          .map((e) => Page(imagePath: e.value, createdAt: now + e.key))
           .toList();
-      final updatedPages = [..._notebooks[index].pages, ...newPages];
       _notebooks[index] = _notebooks[index].copyWith(
-        pages: updatedPages,
+        pages: [..._notebooks[index].pages, ...newPages],
         updatedAt: now,
         openedAt: now,
       );
-      _save();
+      _queueSave();
     }
   }
 
   void deletePage(String notebookId, String pageId) {
     final index = _notebooks.indexWhere((n) => n.id == notebookId);
     if (index >= 0) {
-      final page = _notebooks[index].pages.firstWhere((p) => p.id == pageId,
-          orElse: () => throw StateError('Page not found'));
+      final page = _notebooks[index].pages.firstWhere(
+            (p) => p.id == pageId,
+            orElse: () => throw StateError('Page not found'),
+          );
       _deletePageFile(page.imagePath);
-      final updatedPages =
-          _notebooks[index].pages.where((p) => p.id != pageId).toList();
       _notebooks[index] = _notebooks[index].copyWith(
-        pages: updatedPages,
+        pages: _notebooks[index].pages.where((p) => p.id != pageId).toList(),
         updatedAt: DateTime.now().millisecondsSinceEpoch,
       );
-      _save();
+      _queueSave();
     }
   }
 
@@ -257,7 +307,7 @@ class NotebookRepository {
           pages: pages,
           updatedAt: DateTime.now().millisecondsSinceEpoch,
         );
-        _save();
+        _queueSave();
       }
     }
   }
@@ -269,30 +319,27 @@ class NotebookRepository {
         title: title.trim().isEmpty ? _notebooks[index].title : title.trim(),
         updatedAt: DateTime.now().millisecondsSinceEpoch,
       );
-      _save();
+      _queueSave();
     }
   }
 
   void deleteNotebook(String notebookId) {
     final index = _notebooks.indexWhere((n) => n.id == notebookId);
     if (index >= 0) {
-      // Delete all page files
       for (final page in _notebooks[index].pages) {
         _deletePageFile(page.imagePath);
       }
       _notebooks.removeAt(index);
-      _save();
+      _queueSave();
     }
   }
 
   Future<void> _deletePageFile(String path) async {
     try {
       final file = File(path);
-      if (await file.exists()) {
-        await file.delete();
-      }
+      if (await file.exists()) await file.delete();
     } catch (_) {
-      // Ignore errors
+      // File cleanup is best effort; metadata persistence remains authoritative.
     }
   }
 
@@ -313,16 +360,12 @@ class NotebookRepository {
     required String subject,
   }) {
     var list = List<Notebook>.from(_notebooks);
-
     if (tab == Tab.recent) {
       list.sort((a, b) => b.openedAt.compareTo(a.openedAt));
       return list.take(8).toList();
     }
-
-    if (subject != 'All') {
+    if (subject != 'All')
       list = list.where((n) => n.subject == subject).toList();
-    }
-
     if (query.isNotEmpty) {
       final q = query.toLowerCase();
       list = list
@@ -331,7 +374,6 @@ class NotebookRepository {
               n.subject.toLowerCase().contains(q))
           .toList();
     }
-
     list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return list;
   }

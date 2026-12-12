@@ -374,8 +374,9 @@ class PerspectiveScanner {
     // Fill with paper color
     img.fill(canvas, color: img.ColorRgb8(244, 239, 228));
 
-    // Draw horizontal lines
-    final linePaint = img.ColorRgb8(90, 70, 50);
+    // Draw the same faint ruled paper, margin, title, instructions, and stain
+    // as the web scanner's makeSamplePage implementation.
+    final linePaint = img.ColorRgba8(90, 70, 50, 46);
     for (int y = 140; y < 1000; y += 36) {
       img.drawLine(canvas, x1: 70, y1: y, x2: 730, y2: y, color: linePaint);
     }
@@ -386,21 +387,53 @@ class PerspectiveScanner {
         y1: 80,
         x2: 110,
         y2: 1000,
-        color: img.ColorRgb8(160, 70, 60),
-        thickness: 2);
+        color: img.ColorRgba8(160, 70, 60, 115));
 
-    // Draw title placeholder (watermark area)
-    final watermark = img.Image(width: 140, height: 80);
-    img.fill(watermark, color: img.ColorRgba8(90, 64, 48, 38));
-    // Draw a filled circle instead of ellipse (drawEllipse not available in v4)
-    for (int y = -40; y <= 40; y++) {
-      final radiusX = (70 * math.sqrt(1 - (y * y) / (40 * 40))).round();
-      for (int x = -radiusX; x <= radiusX; x++) {
-        watermark.setPixel(70 + x, 40 + y, img.ColorRgb8(90, 64, 48));
+    img.drawString(canvas, title,
+        font: img.arial48, x: 140, y: 54, color: img.ColorRgb8(42, 36, 28));
+    const instructions = [
+      'Page captured for the living notebook.',
+      'Margins, ink, and the date stay with the book.',
+      'Add another sheet whenever the paper one grows.',
+    ];
+    for (int i = 0; i < instructions.length; i++) {
+      img.drawString(canvas, instructions[i],
+          font: img.arial24,
+          x: 140,
+          y: 176 + i * 72,
+          color: img.ColorRgb8(58, 50, 40));
+    }
+
+    // Draw a lightly blended, rotated oval stain (Canvas ellipse equivalent).
+    const cx = 640.0;
+    const cy = 860.0;
+    const rx = 70.0;
+    const ry = 40.0;
+    const angle = 0.4;
+    final cosAngle = math.cos(angle);
+    final sinAngle = math.sin(angle);
+    for (int y = (cy - 50).round(); y <= (cy + 50).round(); y++) {
+      for (int x = (cx - 85).round(); x <= (cx + 85).round(); x++) {
+        final dx = x - cx;
+        final dy = y - cy;
+        final localX = dx * cosAngle + dy * sinAngle;
+        final localY = -dx * sinAngle + dy * cosAngle;
+        if ((localX * localX) / (rx * rx) + (localY * localY) / (ry * ry) <=
+            1) {
+          final old = canvas.getPixel(x, y);
+          const alpha = 0.15;
+          canvas.setPixel(
+            x,
+            y,
+            img.ColorRgb8(
+              (old.r * (1 - alpha) + 90 * alpha).round(),
+              (old.g * (1 - alpha) + 64 * alpha).round(),
+              (old.b * (1 - alpha) + 48 * alpha).round(),
+            ),
+          );
+        }
       }
     }
-    img.compositeImage(canvas, watermark,
-        dstX: 500, dstY: 780, blend: img.BlendMode.alpha);
 
     final jpgBytes = img.encodeJpg(canvas, quality: 82);
     await File(outputPath).writeAsBytes(jpgBytes);
