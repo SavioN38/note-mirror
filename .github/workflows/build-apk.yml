@@ -23,9 +23,14 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22.0'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
+
+      - name: Configure Gradle memory
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=768m
+        run: echo "GRADLE_OPTS=$GRADLE_OPTS" >> "$GITHUB_ENV"
 
       - name: Ensure Android project exists
         run: |
