@@ -1,6 +1,9 @@
 import 'dart:io';
-import 'package:image/image.dart' as img;
+import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:image/image.dart' as img;
+import 'package:exif/exif.dart';
 
 class Point {
   final double x;
@@ -8,7 +11,8 @@ class Point {
 
   const Point({required this.x, required this.y});
 
-  Point copyWith({double? x, double? y}) => Point(x: x ?? this.x, y: y ?? this.y);
+  Point copyWith({double? x, double? y}) =>
+      Point(x: x ?? this.x, y: y ?? this.y);
 }
 
 class Enhance {
@@ -28,16 +32,33 @@ class Enhance {
     shadow: 26,
   );
 
-  Enhance copyWith({double? contrast, double? brightness, double? shadow}) => Enhance(
-    contrast: contrast ?? this.contrast,
-    brightness: brightness ?? this.brightness,
-    shadow: shadow ?? this.shadow,
-  );
+  Enhance copyWith({double? contrast, double? brightness, double? shadow}) =>
+      Enhance(
+        contrast: contrast ?? this.contrast,
+        brightness: brightness ?? this.brightness,
+        shadow: shadow ?? this.shadow,
+      );
 }
 
-class HomographyResult {
-  final img.Image image;
-  HomographyResult(this.image);
+class _WarpParams {
+  final String inputPath;
+  final List<Point> corners;
+  final Enhance enhance;
+  final String outputPath;
+
+  _WarpParams({
+    required this.inputPath,
+    required this.corners,
+    required this.enhance,
+    required this.outputPath,
+  });
+}
+
+class _WarpResult {
+  final String outputPath;
+  final String? error;
+
+  _WarpResult({required this.outputPath, this.error});
 }
 
 class PerspectiveScanner {
@@ -166,9 +187,21 @@ class PerspectiveScanner {
     final p11 = source.getPixel(x0 + 1, y0 + 1);
 
     return [
-      (p00.r * (1 - dx) * (1 - dy) + p10.r * dx * (1 - dy) + p01.r * (1 - dx) * dy + p11.r * dx * dy).round(),
-      (p00.g * (1 - dx) * (1 - dy) + p10.g * dx * (1 - dy) + p01.g * (1 - dx) * dy + p11.g * dx * dy).round(),
-      (p00.b * (1 - dx) * (1 - dy) + p10.b * dx * (1 - dy) + p01.b * (1 - dx) * dy + p11.b * dx * dy).round(),
+      (p00.r * (1 - dx) * (1 - dy) +
+              p10.r * dx * (1 - dy) +
+              p01.r * (1 - dx) * dy +
+              p11.r * dx * dy)
+          .round(),
+      (p00.g * (1 - dx) * (1 - dy) +
+              p10.g * dx * (1 - dy) +
+              p01.g * (1 - dx) * dy +
+              p11.g * dx * dy)
+          .round(),
+      (p00.b * (1 - dx) * (1 - dy) +
+              p10.b * dx * (1 - dy) +
+              p01.b * (1 - dx) * dy +
+              p11.b * dx * dy)
+          .round(),
     ];
   }
 
@@ -182,66 +215,151 @@ class PerspectiveScanner {
     return val.clamp(0, 255).round();
   }
 
-  /// Main entry point: warp and enhance an image
+  /// Background isolate entry point for warp and enhance
+  static _WarpResult _warpAndEnhanceIsolate(_WarpParams params) {
+    try {
+      // Load and resize source image
+      final sourceBytes = File(params.inputPath).readAsBytesSync();
+      img.Image? source = img.decodeImage(sourceBytes);
+      if (source == null) {
+        return _WarpResult(outputPath: '', error: 'Could not decode image');
+      }
+
+      // Resize if needed
+      if (source.width > maxEdge || source.height > maxEdge) {
+        final scale =
+            maxEdge / math.max(source.width, source.height).toDouble();
+        source = img.copyResize(
+          source,
+          width: (source.width * scale).round(),
+          height: (source.height * scale).round(),
+        );
+      }
+
+      final sw = source.width.toDouble();
+      final sh = source.height.toDouble();
+
+      // Scale corners to source image coordinates
+      final scaledCorners =
+          params.corners.map((p) => Point(x: p.x * sw, y: p.y * sh)).toList();
+
+      // Compute homography
+      final h = _solveHomography(scaledCorners, targetCorners);
+      if (h == null) {
+        return _WarpResult(
+            outputPath: '', error: 'Could not compute perspective transform');
+      }
+
+      // Create output image
+      final output = img.Image(width: outputWidth, height: outputHeight);
+
+      // Warp and enhance
+      for (int y = 0; y < outputHeight; y++) {
+        for (int x = 0; x < outputWidth; x++) {
+          final mapped = _mapPoint(h, x.toDouble(), y.toDouble());
+          if (mapped == null) {
+            output.setPixel(x, y, img.ColorRgb8(236, 224, 200));
+            continue;
+          }
+
+          final rgb = _sampleBilinear(source, mapped.x, mapped.y);
+          final r = _adjustPixel(rgb[0], params.enhance);
+          final g = _adjustPixel(rgb[1], params.enhance);
+          final b = _adjustPixel(rgb[2], params.enhance);
+
+          output.setPixel(x, y, img.ColorRgb8(r, g, b));
+        }
+      }
+
+      // Encode as JPEG
+      final jpgBytes = img.encodeJpg(output, quality: 82);
+      File(params.outputPath).writeAsBytesSync(jpgBytes);
+      return _WarpResult(outputPath: params.outputPath);
+    } catch (e) {
+      return _WarpResult(outputPath: '', error: e.toString());
+    }
+  }
+
+  /// Main entry point: warp and enhance an image (runs in background isolate)
   static Future<String> warpAndEnhance({
     required String inputPath,
     required List<Point> corners,
     required Enhance enhance,
     required String outputPath,
   }) async {
-    // Load and resize source image
-    final sourceBytes = await File(inputPath).readAsBytes();
-    img.Image? source = img.decodeImage(sourceBytes);
-    if (source == null) {
-      throw Exception('Could not decode image');
+    final params = _WarpParams(
+      inputPath: inputPath,
+      corners: corners,
+      enhance: enhance,
+      outputPath: outputPath,
+    );
+
+    final result = await Isolate.run(() => _warpAndEnhanceIsolate(params));
+
+    if (result.error != null) {
+      throw Exception(result.error);
     }
+    return result.outputPath;
+  }
 
-    // Resize if needed
-    if (source.width > maxEdge || source.height > maxEdge) {
-      final scale = maxEdge / math.max(source.width, source.height).toDouble();
-      source = img.copyResize(source,
-        width: (source.width * scale).round(),
-        height: (source.height * scale).round(),
-      );
-    }
+  /// Read and correct EXIF orientation from image file
+  /// Returns the corrected image bytes and the EXIF orientation value
+  static Future<({Uint8List bytes, int orientation})> readAndCorrectExif(
+      String inputPath) async {
+    final file = File(inputPath);
+    final bytes = await file.readAsBytes();
 
-    final sw = source.width.toDouble();
-    final sh = source.height.toDouble();
-
-    // Scale corners to source image coordinates
-    final scaledCorners = corners.map((p) => Point(x: p.x * sw, y: p.y * sh)).toList();
-
-    // Compute homography
-    final h = _solveHomography(scaledCorners, targetCorners);
-    if (h == null) {
-      throw Exception('Could not compute perspective transform');
-    }
-
-    // Create output image
-    final output = img.Image(width: outputWidth, height: outputHeight);
-
-    // Warp and enhance
-    for (int y = 0; y < outputHeight; y++) {
-      for (int x = 0; x < outputWidth; x++) {
-        final mapped = _mapPoint(h, x.toDouble(), y.toDouble());
-        if (mapped == null) {
-          output.setPixel(x, y, img.ColorRgb8(236, 224, 200));
-          continue;
+    int orientation = 1;
+    try {
+      final exifData = await readExifFromBytes(bytes);
+      final orientationTag = exifData['Image Orientation'];
+      if (orientationTag != null) {
+        int? value;
+        try {
+          value = int.tryParse(orientationTag.toString());
+        } catch (_) {
+          value = null;
         }
-
-        final rgb = _sampleBilinear(source, mapped.x, mapped.y);
-        final r = _adjustPixel(rgb[0], enhance);
-        final g = _adjustPixel(rgb[1], enhance);
-        final b = _adjustPixel(rgb[2], enhance);
-
-        output.setPixel(x, y, img.ColorRgb8(r, g, b));
+        ;
+        if (value is int) {
+          orientation = value;
+        }
       }
+    } catch (_) {
+      // EXIF reading failed, assume default orientation
     }
 
-    // Encode as JPEG
-    final jpgBytes = img.encodeJpg(output, quality: 82);
-    await File(outputPath).writeAsBytes(jpgBytes);
-    return outputPath;
+    // Apply orientation correction if needed
+    img.Image? image = img.decodeImage(bytes);
+    if (image != null && orientation != 1) {
+      image = _applyExifOrientation(image, orientation);
+      final correctedBytes = img.encodeJpg(image, quality: 90);
+      return (bytes: Uint8List.fromList(correctedBytes), orientation: 1);
+    }
+
+    return (bytes: bytes, orientation: orientation);
+  }
+
+  /// Apply EXIF orientation transformation to image
+  static img.Image _applyExifOrientation(img.Image image, int orientation) {
+    switch (orientation) {
+      case 2:
+        return img.flipHorizontal(image);
+      case 3:
+        return img.copyRotate(image, angle: 180);
+      case 4:
+        return img.flipVertical(image);
+      case 5:
+        return img.copyRotate(img.flipHorizontal(image), angle: 90);
+      case 6:
+        return img.copyRotate(image, angle: 90);
+      case 7:
+        return img.copyRotate(img.flipHorizontal(image), angle: 270);
+      case 8:
+        return img.copyRotate(image, angle: 270);
+      default:
+        return image;
+    }
   }
 
   /// Generate a sample page image
@@ -263,13 +381,15 @@ class PerspectiveScanner {
     }
 
     // Draw vertical margin line
-    img.drawLine(canvas, x1: 110, y1: 80, x2: 110, y2: 1000,
-      color: img.ColorRgb8(160, 70, 60), thickness: 2);
+    img.drawLine(canvas,
+        x1: 110,
+        y1: 80,
+        x2: 110,
+        y2: 1000,
+        color: img.ColorRgb8(160, 70, 60),
+        thickness: 2);
 
-    // Draw title
-    // Note: image package doesn't have text rendering, so we'll just create a placeholder
-    // In practice, you'd use a canvas or pre-rendered image
-    // For now, we'll add a subtle watermark area
+    // Draw title placeholder (watermark area)
     final watermark = img.Image(width: 140, height: 80);
     img.fill(watermark, color: img.ColorRgba8(90, 64, 48, 38));
     // Draw a filled circle instead of ellipse (drawEllipse not available in v4)
@@ -279,7 +399,8 @@ class PerspectiveScanner {
         watermark.setPixel(70 + x, 40 + y, img.ColorRgb8(90, 64, 48));
       }
     }
-    img.compositeImage(canvas, watermark, dstX: 500, dstY: 780, blend: img.BlendMode.alpha);
+    img.compositeImage(canvas, watermark,
+        dstX: 500, dstY: 780, blend: img.BlendMode.alpha);
 
     final jpgBytes = img.encodeJpg(canvas, quality: 82);
     await File(outputPath).writeAsBytes(jpgBytes);

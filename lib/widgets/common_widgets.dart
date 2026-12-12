@@ -38,11 +38,17 @@ class PillButton extends StatelessWidget {
           ? ElevatedButton(
               onPressed: disabled ? null : onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: disabled ? AppColors.cream.withValues(alpha: 0.4) : AppColors.cream,
-                foregroundColor: disabled ? AppColors.inkText.withValues(alpha: 0.4) : AppColors.inkText,
+                backgroundColor: disabled
+                    ? AppColors.cream.withValues(alpha: 0.4)
+                    : AppColors.cream,
+                foregroundColor: disabled
+                    ? AppColors.inkText.withValues(alpha: 0.4)
+                    : AppColors.inkText,
                 disabledBackgroundColor: AppColors.cream.withValues(alpha: 0.4),
-                disabledForegroundColor: AppColors.inkText.withValues(alpha: 0.4),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                disabledForegroundColor:
+                    AppColors.inkText.withValues(alpha: 0.4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 ),
@@ -54,13 +60,19 @@ class PillButton extends StatelessWidget {
           : OutlinedButton(
               onPressed: disabled ? null : onPressed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: disabled ? AppColors.cream2.withValues(alpha: 0.4) : AppColors.cream2,
-                disabledForegroundColor: AppColors.cream2.withValues(alpha: 0.4),
+                foregroundColor: disabled
+                    ? AppColors.cream2.withValues(alpha: 0.4)
+                    : AppColors.cream2,
+                disabledForegroundColor:
+                    AppColors.cream2.withValues(alpha: 0.4),
                 side: BorderSide(
-                  color: disabled ? AppColors.line.withValues(alpha: 0.4) : AppColors.line,
+                  color: disabled
+                      ? AppColors.line.withValues(alpha: 0.4)
+                      : AppColors.line,
                   width: 1,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 ),
@@ -213,7 +225,7 @@ class PaperCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                       border: Border.all(
-                        color: const Color(0xFF5A3C1E).withOpacity(0.16),
+                        color: const Color(0xFF5A3C1E).withValues(alpha: 0.16),
                         width: 1,
                       ),
                     ),
@@ -259,7 +271,20 @@ class PaperCard extends StatelessWidget {
 
   String _formatDate(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 }
@@ -309,14 +334,20 @@ class _FlourishPainter extends CustomPainter {
     final path = Path();
     path.moveTo(centerX - 18, centerY);
     path.cubicTo(
-      centerX - 10, centerY - 6,
-      centerX - 2, centerY - 6,
-      centerX, centerY,
+      centerX - 10,
+      centerY - 6,
+      centerX - 2,
+      centerY - 6,
+      centerX,
+      centerY,
     );
     path.cubicTo(
-      centerX + 2, centerY + 6,
-      centerX + 10, centerY + 6,
-      centerX + 18, centerY,
+      centerX + 2,
+      centerY + 6,
+      centerX + 10,
+      centerY + 6,
+      centerX + 18,
+      centerY,
     );
     canvas.drawPath(path, paint);
 

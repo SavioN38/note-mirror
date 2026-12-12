@@ -113,7 +113,9 @@ class NotebookRepository {
     if (jsonString != null && jsonString.isNotEmpty) {
       try {
         final List<dynamic> decoded = jsonDecode(jsonString);
-        _notebooks = decoded.map((e) => Notebook.fromJson(e as Map<String, dynamic>)).toList();
+        _notebooks = decoded
+            .map((e) => Notebook.fromJson(e as Map<String, dynamic>))
+            .toList();
       } catch (_) {
         _notebooks = _seedData.map((e) => Notebook.fromJson(e)).toList();
         await _save();
@@ -165,7 +167,8 @@ class NotebookRepository {
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_storageKey, jsonEncode(_notebooks.map((n) => n.toJson()).toList()));
+    await prefs.setString(
+        _storageKey, jsonEncode(_notebooks.map((n) => n.toJson()).toList()));
     if (_spotlightSubject != null) {
       await prefs.setString(_spotlightKey, _spotlightSubject!);
     } else {
@@ -197,7 +200,8 @@ class NotebookRepository {
   void touch(String notebookId) {
     final index = _notebooks.indexWhere((n) => n.id == notebookId);
     if (index >= 0) {
-      _notebooks[index] = _notebooks[index].copyWith(openedAt: DateTime.now().millisecondsSinceEpoch);
+      _notebooks[index] = _notebooks[index]
+          .copyWith(openedAt: DateTime.now().millisecondsSinceEpoch);
       _save();
     }
   }
@@ -206,10 +210,14 @@ class NotebookRepository {
     final index = _notebooks.indexWhere((n) => n.id == notebookId);
     if (index >= 0) {
       final now = DateTime.now().millisecondsSinceEpoch;
-      final newPages = imagePaths.asMap().entries.map((e) => Page(
-        imagePath: e.value,
-        createdAt: now + e.key,
-      )).toList();
+      final newPages = imagePaths
+          .asMap()
+          .entries
+          .map((e) => Page(
+                imagePath: e.value,
+                createdAt: now + e.key,
+              ))
+          .toList();
       final updatedPages = [..._notebooks[index].pages, ...newPages];
       _notebooks[index] = _notebooks[index].copyWith(
         pages: updatedPages,
@@ -223,9 +231,11 @@ class NotebookRepository {
   void deletePage(String notebookId, String pageId) {
     final index = _notebooks.indexWhere((n) => n.id == notebookId);
     if (index >= 0) {
-      final page = _notebooks[index].pages.firstWhere((p) => p.id == pageId, orElse: () => throw StateError('Page not found'));
+      final page = _notebooks[index].pages.firstWhere((p) => p.id == pageId,
+          orElse: () => throw StateError('Page not found'));
       _deletePageFile(page.imagePath);
-      final updatedPages = _notebooks[index].pages.where((p) => p.id != pageId).toList();
+      final updatedPages =
+          _notebooks[index].pages.where((p) => p.id != pageId).toList();
       _notebooks[index] = _notebooks[index].copyWith(
         pages: updatedPages,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -315,10 +325,11 @@ class NotebookRepository {
 
     if (query.isNotEmpty) {
       final q = query.toLowerCase();
-      list = list.where((n) =>
-        n.title.toLowerCase().contains(q) ||
-        n.subject.toLowerCase().contains(q)
-      ).toList();
+      list = list
+          .where((n) =>
+              n.title.toLowerCase().contains(q) ||
+              n.subject.toLowerCase().contains(q))
+          .toList();
     }
 
     list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

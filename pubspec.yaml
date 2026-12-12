@@ -12,10 +12,11 @@ dependencies:
   path_provider: ^2.1.2
   image_picker: ^1.0.7
   image: ^4.1.7
-  lucide_icons_flutter: ^2.0.0
-  google_fonts: ^6.1.0
+  lucide_icons_flutter: ^4.0.0
   shared_preferences: ^2.2.2
   uuid: ^4.3.3
+  exif: ^3.2.1
+  url_launcher: ^6.2.4
 
 dev_dependencies:
   flutter_test:

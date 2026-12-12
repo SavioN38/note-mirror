@@ -62,17 +62,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             ? BorderRadius.circular(AppTheme.radiusDevice)
                             : BorderRadius.zero,
                         border: MediaQuery.of(context).size.width >= 768
-                            ? Border.all(color: const Color(0xFFE8D2AA).withOpacity(0.14), width: 1)
+                            ? Border.all(
+                                color: const Color(0xFFE8D2AA)
+                                    .withValues(alpha: 0.14),
+                                width: 1)
                             : null,
                         boxShadow: MediaQuery.of(context).size.width >= 768
                             ? [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.55),
+                                  color: Colors.black.withValues(alpha: 0.55),
                                   offset: const Offset(0, 30),
                                   blurRadius: 80,
                                 ),
                                 BoxShadow(
-                                  color: Colors.white.withOpacity(0.03),
+                                  color: Colors.white.withValues(alpha: 0.03),
                                   offset: Offset.zero,
                                   blurRadius: 0,
                                   spreadRadius: 1,
@@ -82,13 +85,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ),
                       child: Column(
                         children: [
-                          _buildHeader(theme, displayFont, bodyFont, page, pages, safeIndex),
+                          _buildHeader(theme, displayFont, bodyFont, page,
+                              pages, safeIndex),
                           Expanded(
                             child: page != null
                                 ? _buildPageView(theme, page)
-                                : _buildEmptyState(theme, displayFont, bodyFont),
+                                : _buildEmptyState(
+                                    theme, displayFont, bodyFont),
                           ),
-                          if (pages.isNotEmpty) _buildThumbnailStrip(theme, pages),
+                          if (pages.isNotEmpty)
+                            _buildThumbnailStrip(theme, pages),
                           _buildBottomActions(theme, pages, page, safeIndex),
                         ],
                       ),
@@ -97,21 +103,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
               ],
             ),
-            if (_confirmDelete) _buildDeleteDialog(theme, displayFont, bodyFont),
+            if (_confirmDelete)
+              _buildDeleteDialog(theme, displayFont, bodyFont),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(ThemeData theme, String displayFont, String bodyFont, Page? page, List<Page> pages, int safeIndex) {
+  Widget _buildHeader(ThemeData theme, String displayFont, String bodyFont,
+      Page? page, List<Page> pages, int safeIndex) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(LucideIcons.chevronLeft, color: AppColors.cream, size: 24),
+            icon: const Icon(LucideIcons.chevronLeft,
+                color: AppColors.cream, size: 24),
             style: IconButton.styleFrom(
               minimumSize: const Size(44, 44),
               padding: EdgeInsets.zero,
@@ -136,14 +145,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '${_notebook!.subject}${pages.isNotEmpty ? ' · ${safeIndex + 1} of ${pages.length}' : ' · empty'}',
-                  style: theme.textTheme.bodySmall!.copyWith(color: AppColors.cream2),
+                  style: theme.textTheme.bodySmall!
+                      .copyWith(color: AppColors.cream2),
                 ),
               ],
             ),
           ),
           IconButton(
             onPressed: () => setState(() => _confirmDelete = true),
-            icon: const Icon(LucideIcons.trash2, color: AppColors.gold, size: 18),
+            icon:
+                const Icon(LucideIcons.trash2, color: AppColors.gold, size: 18),
             style: IconButton.styleFrom(
               minimumSize: const Size(44, 44),
               padding: EdgeInsets.zero,
@@ -161,7 +172,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
+            color: Colors.black.withValues(alpha: 0.18),
             offset: const Offset(0, 8),
             blurRadius: 18,
           ),
@@ -182,7 +193,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                 border: Border.all(
-                  color: const Color(0xFF5A3C1E).withOpacity(0.16),
+                  color: const Color(0xFF5A3C1E).withValues(alpha: 0.16),
                   width: 1,
                 ),
               ),
@@ -203,7 +214,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme, String displayFont, String bodyFont) {
+  Widget _buildEmptyState(
+      ThemeData theme, String displayFont, String bodyFont) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(32),
@@ -211,7 +223,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
+            color: Colors.black.withValues(alpha: 0.18),
             offset: const Offset(0, 8),
             blurRadius: 18,
           ),
@@ -225,7 +237,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
               border: Border.all(
-                color: const Color(0xFF5A3C1E).withOpacity(0.16),
+                color: const Color(0xFF5A3C1E).withValues(alpha: 0.16),
                 width: 1,
               ),
             ),
@@ -247,7 +259,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(
                     'Scan the paper notebook. New sheets can be added any day, and old ones removed, so this copy stays the same as the one on your desk.',
-                    style: theme.textTheme.bodySmall!.copyWith(color: AppColors.inkSoft),
+                    style: theme.textTheme.bodySmall!
+                        .copyWith(color: AppColors.inkSoft),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -297,7 +310,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _buildBottomActions(ThemeData theme, List<Page> pages, Page? page, int safeIndex) {
+  Widget _buildBottomActions(
+      ThemeData theme, List<Page> pages, Page? page, int safeIndex) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Row(
@@ -310,7 +324,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onPressed: () {
               if (page == null) return;
               _repo.movePage(_notebook!.id, page.id, -1);
-              setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1).toInt());
+              setState(() =>
+                  _index = (safeIndex - 1).clamp(0, pages.length - 1).toInt());
             },
             width: 44,
           ),
@@ -321,7 +336,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               isPrimary: false,
               onPressed: () {
                 _repo.deletePage(_notebook!.id, page.id);
-                setState(() => _index = (safeIndex - 1).clamp(0, pages.length - 1).toInt());
+                setState(() => _index =
+                    (safeIndex - 1).clamp(0, pages.length - 1).toInt());
               },
             )
           else
@@ -347,7 +363,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onPressed: () {
               if (page == null) return;
               _repo.movePage(_notebook!.id, page.id, 1);
-              setState(() => _index = (safeIndex + 1).clamp(0, pages.length - 1).toInt());
+              setState(() =>
+                  _index = (safeIndex + 1).clamp(0, pages.length - 1).toInt());
             },
             width: 44,
           ),
@@ -356,11 +373,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  Widget _buildDeleteDialog(ThemeData theme, String displayFont, String bodyFont) {
+  Widget _buildDeleteDialog(
+      ThemeData theme, String displayFont, String bodyFont) {
     return Stack(
       children: [
         Container(
-          color: Colors.black.withOpacity(0.55),
+          color: Colors.black.withValues(alpha: 0.55),
         ),
         Align(
           alignment: Alignment.bottomCenter,
@@ -388,7 +406,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Pages saved on this device will be removed with it.',
-                  style: theme.textTheme.bodyMedium!.copyWith(color: AppColors.cream2),
+                  style: theme.textTheme.bodyMedium!
+                      .copyWith(color: AppColors.cream2),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),

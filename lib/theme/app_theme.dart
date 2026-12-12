@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui' as ui;
 
 class AppColors {
@@ -24,20 +23,23 @@ class AppTheme {
   static const double radiusPill = 999.0;
   static const double radiusFieldBox = 14.4; // 0.9rem
 
-  static ThemeData get darkTheme {
-    final bodyFontFamily = GoogleFonts.sourceSerif4().fontFamily;
+  static const String fontDisplay = 'CormorantGaramond';
+  static const String fontBody = 'SourceSerif4';
 
+  static ThemeData get darkTheme {
     TextStyle displayStyle({
       required double fontSize,
       required FontWeight fontWeight,
       required Color color,
       required double height,
-    }) => GoogleFonts.cormorantGaramond(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-      height: height,
-    );
+    }) =>
+        TextStyle(
+          fontFamily: fontDisplay,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          color: color,
+          height: height,
+        );
 
     TextStyle bodyStyle({
       required double fontSize,
@@ -45,30 +47,74 @@ class AppTheme {
       required Color color,
       required double height,
       double? letterSpacing,
-    }) => GoogleFonts.sourceSerif4(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-      height: height,
-      letterSpacing: letterSpacing,
-    );
+    }) =>
+        TextStyle(
+          fontFamily: fontBody,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          color: color,
+          height: height,
+          letterSpacing: letterSpacing,
+        );
 
     return ThemeData(
       useMaterial3: false,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.deskDeep,
-      fontFamily: bodyFontFamily,
+      fontFamily: fontBody,
       textTheme: TextTheme(
-        displayLarge: displayStyle(fontSize: 36, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.0),
-        displayMedium: displayStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.0),
-        displaySmall: displayStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.1),
-        headlineMedium: displayStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.1),
-        titleLarge: bodyStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.2),
-        bodyLarge: bodyStyle(fontSize: 16, fontWeight: FontWeight.w400, color: AppColors.cream, height: 1.5),
-        bodyMedium: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.5),
-        bodySmall: bodyStyle(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.inkSoft, height: 1.4),
-        labelLarge: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.2, letterSpacing: 0.15),
-        labelMedium: bodyStyle(fontSize: 12.8, fontWeight: FontWeight.w600, color: AppColors.cream2, height: 1.2, letterSpacing: 0.1),
+        displayLarge: displayStyle(
+            fontSize: 36,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream,
+            height: 1.0),
+        displayMedium: displayStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream,
+            height: 1.0),
+        displaySmall: displayStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkText,
+            height: 1.1),
+        headlineMedium: displayStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream,
+            height: 1.1),
+        titleLarge: bodyStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream,
+            height: 1.2),
+        bodyLarge: bodyStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+            color: AppColors.cream,
+            height: 1.5),
+        bodyMedium: bodyStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: AppColors.cream2,
+            height: 1.5),
+        bodySmall: bodyStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            color: AppColors.inkSoft,
+            height: 1.4),
+        labelLarge: bodyStyle(
+            fontSize: 15.2,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkText,
+            height: 1.2,
+            letterSpacing: 0.15),
+        labelMedium: bodyStyle(
+            fontSize: 12.8,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream2,
+            height: 1.2,
+            letterSpacing: 0.1),
       ),
       colorScheme: const ColorScheme.dark(
         primary: AppColors.gold,
@@ -84,7 +130,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.panel,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusPill),
           borderSide: const BorderSide(color: AppColors.line, width: 1),
@@ -97,36 +144,57 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusPill),
           borderSide: const BorderSide(color: AppColors.goldDim, width: 1.5),
         ),
-        labelStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.0),
-        hintStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2.withValues(alpha: 0.6), height: 1.0),
+        labelStyle: bodyStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: AppColors.cream2,
+            height: 1.0),
+        hintStyle: bodyStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: AppColors.cream2.withValues(alpha: 0.6),
+            height: 1.0),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(double.infinity, 44),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusPill)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radiusPill)),
           backgroundColor: AppColors.cream,
           foregroundColor: AppColors.inkText,
           elevation: 0,
-          textStyle: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.inkText, height: 1.2, letterSpacing: 0.15),
+          textStyle: bodyStyle(
+              fontSize: 15.2,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkText,
+              height: 1.2,
+              letterSpacing: 0.15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(double.infinity, 44),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusPill)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radiusPill)),
           side: const BorderSide(color: AppColors.line, width: 1),
           foregroundColor: AppColors.cream2,
           backgroundColor: Colors.transparent,
-          textStyle: bodyStyle(fontSize: 15.2, fontWeight: FontWeight.w600, color: AppColors.cream2, height: 1.2, letterSpacing: 0.15),
+          textStyle: bodyStyle(
+              fontSize: 15.2,
+              fontWeight: FontWeight.w600,
+              color: AppColors.cream2,
+              height: 1.2,
+              letterSpacing: 0.15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusPill)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radiusPill)),
           foregroundColor: AppColors.gold,
         ),
       ),
@@ -137,15 +205,24 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.paper,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusCard)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusCard)),
         shadowColor: Colors.black.withValues(alpha: 0.18),
         surfaceTintColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.ink2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-        titleTextStyle: displayStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.cream, height: 1.1),
-        contentTextStyle: bodyStyle(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.cream2, height: 1.5),
+        titleTextStyle: displayStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cream,
+            height: 1.1),
+        contentTextStyle: bodyStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: AppColors.cream2,
+            height: 1.5),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.ink2,
@@ -167,7 +244,8 @@ class PaperCardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(AppTheme.radiusCard));
+    final rrect = RRect.fromRectAndRadius(
+        rect, const Radius.circular(AppTheme.radiusCard));
 
     // Paper texture
     if (paperTexture != null) {
@@ -188,8 +266,10 @@ class PaperCardPainter extends CustomPainter {
       canvas.clipRRect(rrect);
       canvas.drawImageRect(
         paperTexture!,
-        Rect.fromLTWH(0, 0, paperTexture!.width.toDouble(), paperTexture!.height.toDouble()),
-        Rect.fromLTWH(tx, ty, paperTexture!.width * scale, paperTexture!.height * scale),
+        Rect.fromLTWH(0, 0, paperTexture!.width.toDouble(),
+            paperTexture!.height.toDouble()),
+        Rect.fromLTWH(
+            tx, ty, paperTexture!.width * scale, paperTexture!.height * scale),
         paint,
       );
       canvas.restore();

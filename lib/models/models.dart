@@ -104,7 +104,9 @@ class ScreenState {
   final ScreenName name;
   final String? notebookId;
 
-  const ScreenState.library() : name = ScreenName.library, notebookId = null;
+  const ScreenState.library()
+      : name = ScreenName.library,
+        notebookId = null;
   const ScreenState.reader(this.notebookId) : name = ScreenName.reader;
   const ScreenState.scanner(this.notebookId) : name = ScreenName.scanner;
 }

@@ -33,32 +33,25 @@ class _ScannerScreenState extends State<ScannerScreen> {
     }
   }
 
-  // State
   bool _cameraError = false;
   String? _cameraErrorMsg;
   bool _showCamera = true;
 
-  // Shot state
   _Shot? _shot;
   Enhance _enhance = Enhance.defaults;
   final List<String> _batch = [];
   bool _busy = false;
   int? _dragIndex;
+  String? _currentSourcePath;
 
   @override
   void initState() {
     super.initState();
-    _startCamera();
   }
 
   @override
   void dispose() {
     super.dispose();
-  }
-
-  Future<void> _startCamera() async {
-    // Camera is handled via image_picker, not direct camera preview
-    // We'll use the image picker for camera capture
   }
 
   Future<void> _capturePhoto() async {
@@ -70,20 +63,28 @@ class _ScannerScreenState extends State<ScannerScreen> {
         imageQuality: 85,
       );
       if (file != null) {
-        final bytes = await file.readAsBytes();
+        final result = await PerspectiveScanner.readAndCorrectExif(file.path);
         setState(() {
           _showCamera = false;
           _shot = _Shot(
-            source: bytes,
-            corners: PerspectiveScanner.defaultCorners.map((p) => Point(x: p.x, y: p.y)).toList(),
+            source: result.bytes,
+            corners: PerspectiveScanner.defaultCorners
+                .map((p) => Point(x: p.x, y: p.y))
+                .toList(),
           );
+          _currentSourcePath = file.path;
           _cameraError = false;
         });
       }
+    } on Exception catch (e) {
+      setState(() {
+        _cameraError = true;
+        _cameraErrorMsg = _getUserFriendlyError(e);
+      });
     } catch (e) {
       setState(() {
         _cameraError = true;
-        _cameraErrorMsg = 'Camera permission was blocked. Upload a photo or use a sample page.';
+        _cameraErrorMsg = 'Camera error: {e.toString()}';
       });
     }
   }
@@ -97,15 +98,23 @@ class _ScannerScreenState extends State<ScannerScreen> {
         imageQuality: 85,
       );
       if (file != null) {
-        final bytes = await file.readAsBytes();
+        final result = await PerspectiveScanner.readAndCorrectExif(file.path);
         setState(() {
           _showCamera = false;
           _shot = _Shot(
-            source: bytes,
-            corners: PerspectiveScanner.defaultCorners.map((p) => Point(x: p.x, y: p.y)).toList(),
+            source: result.bytes,
+            corners: PerspectiveScanner.defaultCorners
+                .map((p) => Point(x: p.x, y: p.y))
+                .toList(),
           );
+          _currentSourcePath = file.path;
         });
       }
+    } on Exception catch (e) {
+      setState(() {
+        _cameraError = true;
+        _cameraErrorMsg = _getUserFriendlyError(e);
+      });
     } catch (e) {
       setState(() {
         _cameraError = true;
@@ -114,33 +123,62 @@ class _ScannerScreenState extends State<ScannerScreen> {
     }
   }
 
+  String _getUserFriendlyError(Exception e) {
+    final msg = e.toString().toLowerCase();
+    if (msg.contains('permission') || msg.contains('denied')) {
+      return 'Permission denied. Please grant access in Settings.';
+    }
+    if (msg.contains('cancel') || msg.contains('cancelled')) {
+      return 'Selection cancelled';
+    }
+    if (msg.contains('not found') || msg.contains('no such file')) {
+      return 'Image file not found';
+    }
+    if (msg.contains('zero') || msg.contains('empty')) {
+      return 'Empty image file';
+    }
+    return 'Error: {e.toString()}';
+  }
+
   Future<void> _useSample() async {
-    final pagesDir = await _getPagesDirectory();
-    final outputPath = '${pagesDir.path}/sample_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await PerspectiveScanner.generateSamplePage(
-      title: _notebook?.title ?? 'Notebook',
-      outputPath: outputPath,
-    );
-    final bytes = await File(outputPath).readAsBytes();
-    setState(() {
-      _showCamera = false;
-      _shot = _Shot(
-        source: bytes,
-        corners: PerspectiveScanner.defaultCorners.map((p) => Point(x: p.x, y: p.y)).toList(),
+    try {
+      final pagesDir = await _getPagesDirectory();
+      final outputPath =
+          '{pagesDir.path}/sample_{DateTime.now().millisecondsSinceEpoch}.jpg';
+      await PerspectiveScanner.generateSamplePage(
+        title: _notebook?.title ?? 'Notebook',
+        outputPath: outputPath,
       );
-    });
+      final bytes = await File(outputPath).readAsBytes();
+      setState(() {
+        _showCamera = false;
+        _shot = _Shot(
+          source: bytes,
+          corners: PerspectiveScanner.defaultCorners
+              .map((p) => Point(x: p.x, y: p.y))
+              .toList(),
+        );
+        _currentSourcePath = outputPath;
+      });
+    } catch (e) {
+      setState(() {
+        _cameraError = true;
+        _cameraErrorMsg = 'Failed to generate sample page';
+      });
+    }
   }
 
   Future<Directory> _getPagesDirectory() async {
     final appDir = await getApplicationDocumentsDirectory();
-    final dir = Directory('${appDir.path}/pages');
+    final dir = Directory('{appDir.path}/pages');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
   void _moveCorner(Offset localPosition) {
     if (_dragIndex == null || _shot == null) return;
-    final renderBox = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+    final renderBox =
+        _stageKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return;
 
     final size = renderBox.size;
@@ -155,18 +193,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _commitShot() async {
-    if (_shot == null || _busy) return;
+    if (_shot == null || _busy || _currentSourcePath == null) return;
     setState(() => _busy = true);
 
     try {
       final pagesDir = await _getPagesDirectory();
-      final outputPath = '${pagesDir.path}/page_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final outputPath =
+          '{pagesDir.path}/page_{DateTime.now().millisecondsSinceEpoch}.jpg';
 
-      // Save source to temp file for processing
-      final tempPath = '${pagesDir.path}/temp_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final tempPath =
+          '{pagesDir.path}/temp_{DateTime.now().millisecondsSinceEpoch}.jpg';
       await File(tempPath).writeAsBytes(_shot!.source);
 
-      // Process in background
       final resultPath = await PerspectiveScanner.warpAndEnhance(
         inputPath: tempPath,
         corners: _shot!.corners,
@@ -174,18 +212,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
         outputPath: outputPath,
       );
 
-      // Clean up temp
       await File(tempPath).delete();
 
       setState(() {
         _batch.add(resultPath);
         _shot = null;
+        _currentSourcePath = null;
         _busy = false;
       });
     } catch (e) {
       setState(() {
         _cameraError = true;
-        _cameraErrorMsg = e.toString();
+        _cameraErrorMsg = 'Processing failed: {e.toString()}';
         _busy = false;
       });
     }
@@ -200,6 +238,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void _retake() {
     setState(() {
       _shot = null;
+      _currentSourcePath = null;
       _showCamera = true;
     });
   }
@@ -232,17 +271,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         ? BorderRadius.circular(AppTheme.radiusDevice)
                         : BorderRadius.zero,
                     border: MediaQuery.of(context).size.width >= 768
-                        ? Border.all(color: const Color(0xFFE8D2AA).withOpacity(0.14), width: 1)
+                        ? Border.all(
+                            color:
+                                const Color(0xFFE8D2AA).withValues(alpha: 0.14),
+                            width: 1)
                         : null,
                     boxShadow: MediaQuery.of(context).size.width >= 768
                         ? [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.55),
+                              color: Colors.black.withValues(alpha: 0.55),
                               offset: const Offset(0, 30),
                               blurRadius: 80,
                             ),
                             BoxShadow(
-                              color: Colors.white.withOpacity(0.03),
+                              color: Colors.white.withValues(alpha: 0.03),
                               offset: Offset.zero,
                               blurRadius: 0,
                               spreadRadius: 1,
@@ -280,7 +322,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(LucideIcons.chevronLeft, color: AppColors.cream, size: 24),
+            icon: const Icon(LucideIcons.chevronLeft,
+                color: AppColors.cream, size: 24),
             style: IconButton.styleFrom(
               minimumSize: const Size(44, 44),
               padding: EdgeInsets.zero,
@@ -303,7 +346,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _notebook?.title ?? '',
-                  style: theme.textTheme.bodySmall!.copyWith(color: AppColors.cream2),
+                  style: theme.textTheme.bodySmall!
+                      .copyWith(color: AppColors.cream2),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -323,7 +367,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
       ),
       child: Stack(
         children: [
-          // Camera placeholder / preview
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -331,12 +374,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 Icon(
                   LucideIcons.camera,
                   size: 64,
-                  color: AppColors.cream2.withOpacity(0.5),
+                  color: AppColors.cream2.withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'Tap to capture',
-                  style: theme.textTheme.bodyMedium!.copyWith(color: AppColors.cream2),
+                  style: theme.textTheme.bodyMedium!
+                      .copyWith(color: AppColors.cream2),
                 ),
               ],
             ),
@@ -347,14 +391,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
               left: 16,
               right: 16,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.ink.withOpacity(0.8),
+                  color: AppColors.ink.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   _cameraErrorMsg ?? 'Camera error',
-                  style: theme.textTheme.bodySmall!.copyWith(color: AppColors.cream),
+                  style: theme.textTheme.bodySmall!
+                      .copyWith(color: AppColors.cream),
                 ),
               ),
             ),
@@ -363,12 +409,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
     );
   }
 
-  Widget _buildEditorView(ThemeData theme, String displayFont, String bodyFont) {
+  Widget _buildEditorView(
+      ThemeData theme, String displayFont, String bodyFont) {
     if (_shot == null) return const SizedBox();
 
     return Column(
       children: [
-        // Image with crop overlay
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -376,14 +422,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 key: _stageKey,
                 onPanStart: (details) {
                   if (_shot == null) return;
-                  final renderBox = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+                  final renderBox = _stageKey.currentContext?.findRenderObject()
+                      as RenderBox?;
                   if (renderBox == null) return;
                   final local = renderBox.globalToLocal(details.globalPosition);
                   _checkCornerHit(local);
                 },
                 onPanUpdate: (details) {
                   if (_dragIndex == null) return;
-                  final renderBox = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+                  final renderBox = _stageKey.currentContext?.findRenderObject()
+                      as RenderBox?;
                   if (renderBox == null) return;
                   final local = renderBox.globalToLocal(details.globalPosition);
                   _moveCorner(local);
@@ -399,7 +447,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        // Image with filter preview
                         ColorFiltered(
                           colorFilter: ColorFilter.matrix(_getColorMatrix()),
                           child: Image.memory(
@@ -408,11 +455,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             gaplessPlayback: true,
                           ),
                         ),
-                        // Crop polygon
                         CustomPaint(
                           painter: _CropPolygonPainter(corners: _shot!.corners),
                         ),
-                        // Corner handles
                         ..._shot!.corners.asMap().entries.map((entry) {
                           final i = entry.key;
                           final p = entry.value;
@@ -423,19 +468,23 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               onPanStart: (_) => setState(() => _dragIndex = i),
                               onPanUpdate: (details) {
                                 if (_dragIndex != i) return;
-                                final renderBox = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+                                final renderBox = _stageKey.currentContext
+                                    ?.findRenderObject() as RenderBox?;
                                 if (renderBox == null) return;
-                                final local = renderBox.globalToLocal(details.globalPosition);
+                                final local = renderBox
+                                    .globalToLocal(details.globalPosition);
                                 _moveCorner(local);
                               },
-                              onPanEnd: (_) => setState(() => _dragIndex = null),
+                              onPanEnd: (_) =>
+                                  setState(() => _dragIndex = null),
                               child: Container(
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.gold,
-                                  border: Border.all(color: AppColors.cream, width: 2),
+                                  border: Border.all(
+                                      color: AppColors.cream, width: 2),
                                 ),
                               ),
                             ),
@@ -449,12 +498,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
             },
           ),
         ),
-        // Enhancement sliders
         if (_shot != null) ...[
           const SizedBox(height: 12),
           _buildSliders(theme),
         ],
-        // Batch preview
         if (_batch.isNotEmpty) ...[
           const SizedBox(height: 12),
           _buildBatchPreview(theme),
@@ -464,21 +511,36 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   List<double> _getColorMatrix() {
-    // CSS filter: contrast() brightness() -> approximated with color matrix
-    // This is a simplified version; real implementation would be more complex
     final c = _enhance.contrast;
     final b = _enhance.brightness;
     return [
-      c, 0, 0, 0, (b - 1) * 255 * 0.5,
-      0, c, 0, 0, (b - 1) * 255 * 0.5,
-      0, 0, c, 0, (b - 1) * 255 * 0.5,
-      0, 0, 0, 1, 0,
+      c,
+      0,
+      0,
+      0,
+      (b - 1) * 255 * 0.5,
+      0,
+      c,
+      0,
+      0,
+      (b - 1) * 255 * 0.5,
+      0,
+      0,
+      c,
+      0,
+      (b - 1) * 255 * 0.5,
+      0,
+      0,
+      0,
+      1,
+      0,
     ];
   }
 
   void _checkCornerHit(Offset local) {
     if (_shot == null) return;
-    final renderBox = _stageKey.currentContext?.findRenderObject() as RenderBox?;
+    final renderBox =
+        _stageKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return;
     final size = renderBox.size;
 
@@ -486,7 +548,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       final p = _shot!.corners[i];
       final dx = local.dx - p.x * size.width;
       final dy = local.dy - p.y * size.height;
-      if (dx * dx + dy * dy < 400) { // 20px radius
+      if (dx * dx + dy * dy < 400) {
         setState(() => _dragIndex = i);
         break;
       }
@@ -499,29 +561,39 @@ class _ScannerScreenState extends State<ScannerScreen> {
       child: Row(
         children: [
           _buildSlider(theme, 'Contrast', _enhance.contrast, 0.8, 1.7, 0.02,
-            (v) => setState(() => _enhance = _enhance.copyWith(contrast: v))),
-          _buildSlider(theme, 'Light', _enhance.brightness, 0.85, 1.3, 0.02,
-            (v) => setState(() => _enhance = _enhance.copyWith(brightness: v))),
+              (v) => setState(() => _enhance = _enhance.copyWith(contrast: v))),
+          _buildSlider(
+              theme,
+              'Light',
+              _enhance.brightness,
+              0.85,
+              1.3,
+              0.02,
+              (v) =>
+                  setState(() => _enhance = _enhance.copyWith(brightness: v))),
           _buildSlider(theme, 'Shadows', _enhance.shadow, 0, 70, 1,
-            (v) => setState(() => _enhance = _enhance.copyWith(shadow: v))),
+              (v) => setState(() => _enhance = _enhance.copyWith(shadow: v))),
         ],
       ),
     );
   }
 
-  Widget _buildSlider(ThemeData theme, String label, double value, double min, double max, double step, ValueChanged<double> onChanged) {
+  Widget _buildSlider(ThemeData theme, String label, double value, double min,
+      double max, double step, ValueChanged<double> onChanged) {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodySmall!.copyWith(color: AppColors.cream2)),
+          Text(label,
+              style:
+                  theme.textTheme.bodySmall!.copyWith(color: AppColors.cream2)),
           const SizedBox(height: 4),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: AppColors.gold,
               inactiveTrackColor: AppColors.line,
               thumbColor: AppColors.cream,
-              overlayColor: AppColors.gold.withOpacity(0.2),
+              overlayColor: AppColors.gold.withValues(alpha: 0.2),
               trackHeight: 2,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
             ),
@@ -572,7 +644,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         color: AppColors.ink,
                       ),
                       child: const Center(
-                        child: Text('×', style: TextStyle(color: AppColors.cream2, fontSize: 12)),
+                        child: Text('x',
+                            style: TextStyle(
+                                color: AppColors.cream2, fontSize: 12)),
                       ),
                     ),
                   ),
@@ -619,7 +693,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               onPressed: _retake,
             ),
             PillButton(
-              label: _busy ? 'Straightening…' : 'Add to batch',
+              label: _busy ? 'Straightening...' : 'Add to batch',
               isPrimary: true,
               disabled: _busy,
               onPressed: _commitShot,
@@ -627,7 +701,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ],
           if (_batch.isNotEmpty)
             PillButton(
-              label: 'Save ${_batch.length} to book',
+              label: 'Save {_batch.length} to book',
               isPrimary: true,
               onPressed: _saveBatch,
             ),
@@ -665,7 +739,7 @@ class _CropPolygonPainter extends CustomPainter {
     path.close();
 
     final fillPaint = Paint()
-      ..color = AppColors.gold.withOpacity(0.15)
+      ..color = AppColors.gold.withValues(alpha: 0.15)
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, fillPaint);
 
